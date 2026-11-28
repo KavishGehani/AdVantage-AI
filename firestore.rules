@@ -1,0 +1,160 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() <= 200 &&
+             data.displayName is string && data.displayName.size() <= 100 &&
+             (!('company' in data) || data.company == null || (data.company is string && data.company.size() <= 150)) &&
+             (!('industry' in data) || data.industry == null || (data.industry is string && data.industry.size() <= 100)) &&
+             (!('monthlyBudget' in data) || data.monthlyBudget == null || data.monthlyBudget is number) &&
+             (!('marketingGoal' in data) || data.marketingGoal == null || (data.marketingGoal is string && data.marketingGoal.size() <= 500));
+    }
+
+    function isValidCampaign(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 150 &&
+             data.channel is string && data.channel.size() <= 50 &&
+             data.status is string && data.status.size() <= 50 &&
+             data.spend is number && data.spend >= 0 &&
+             data.revenue is number && data.revenue >= 0 &&
+             (!('roas' in data) || data.roas is number) &&
+             (!('impressions' in data) || data.impressions is int) &&
+             (!('clicks' in data) || data.clicks is int) &&
+             (!('conversions' in data) || data.conversions is int) &&
+             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 2000));
+    }
+
+    function isValidClientAccount(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.company is string && data.company.size() > 0 && data.company.size() <= 150 &&
+             (!('contactName' in data) || data.contactName == null || (data.contactName is string && data.contactName.size() <= 100)) &&
+             data.monthlyRetainer is number && data.monthlyRetainer >= 0 &&
+             data.lifetimeValue is number && data.lifetimeValue >= 0 &&
+             (!('adSpendUnderManagement' in data) || data.adSpendUnderManagement is number) &&
+             data.paymentStatus is string && data.paymentStatus.size() <= 50 &&
+             (!('relationshipHealth' in data) || data.relationshipHealth == null || (data.relationshipHealth is string && data.relationshipHealth.size() <= 50)) &&
+             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 2000));
+    }
+
+    function isValidChatMessage(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.role is string && (data.role == 'user' || data.role == 'model') &&
+             data.modelEngine is string && data.modelEngine.size() <= 64 &&
+             data.text is string && data.text.size() <= 50000 &&
+             (!('groundingType' in data) || data.groundingType == null || (data.groundingType is string && data.groundingType.size() <= 32));
+    }
+
+    // User Profile Rules
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+
+      // Campaigns subcollection
+      match /campaigns/{campaignId} {
+        allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidCampaign(incoming());
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidCampaign(incoming());
+
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+
+      // Clients subcollection
+      match /clients/{clientId} {
+        allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidClientAccount(incoming());
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidClientAccount(incoming());
+
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+
+      // Chat messages subcollection
+      match /chat_messages/{messageId} {
+        allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidChatMessage(incoming());
+
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+    }
+  }
+}

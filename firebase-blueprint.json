@@ -1,0 +1,96 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with marketing preferences and account metadata",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated user's Google UID" },
+        "email": { "type": "string", "description": "User Google email address" },
+        "displayName": { "type": "string", "description": "User full name" },
+        "company": { "type": "string", "description": "Agency, freelance brand, or company name" },
+        "industry": { "type": "string", "description": "Core marketing industry sector" },
+        "monthlyBudget": { "type": "number", "description": "Estimated monthly ad spend budget" },
+        "marketingGoal": { "type": "string", "description": "Primary conversion or growth target" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp via serverTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp via serverTimestamp" }
+      },
+      "required": ["userId", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Cross-channel advertising campaign record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique campaign document ID" },
+        "userId": { "type": "string", "description": "Owner Google UID" },
+        "name": { "type": "string", "description": "Campaign campaign title" },
+        "channel": { "type": "string", "description": "Ad channel e.g. Meta, Google, TikTok" },
+        "status": { "type": "string", "description": "Campaign status Active, Paused, Completed" },
+        "spend": { "type": "number", "description": "Total ad spend" },
+        "revenue": { "type": "number", "description": "Attributed revenue" },
+        "roas": { "type": "number", "description": "Return on ad spend" },
+        "impressions": { "type": "integer", "description": "Delivered impressions count" },
+        "clicks": { "type": "integer", "description": "Link clicks count" },
+        "conversions": { "type": "integer", "description": "Tracked conversions count" },
+        "notes": { "type": "string", "description": "Marketing notes and optimization insights" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["id", "userId", "name", "channel", "status", "spend", "revenue", "createdAt", "updatedAt"]
+    },
+    "ClientAccount": {
+      "title": "ClientAccount",
+      "description": "Paying client or agency commercial CRM account",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Client account document ID" },
+        "userId": { "type": "string", "description": "Owner Google UID" },
+        "company": { "type": "string", "description": "Client company name" },
+        "contactName": { "type": "string", "description": "Client primary point of contact" },
+        "monthlyRetainer": { "type": "number", "description": "Monthly recurring revenue / retainer fee" },
+        "lifetimeValue": { "type": "number", "description": "Cumulative client revenue value" },
+        "adSpendUnderManagement": { "type": "number", "description": "Client ad spend managed per month" },
+        "paymentStatus": { "type": "string", "description": "Current payment status: Paid, Active, Pending" },
+        "relationshipHealth": { "type": "string", "description": "Client health: Champion, Stable, Needs Attention" },
+        "notes": { "type": "string", "description": "Account manager commercial notes" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["id", "userId", "company", "monthlyRetainer", "lifetimeValue", "paymentStatus", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Multi-turn Gemini strategist conversation message",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Message document ID" },
+        "userId": { "type": "string", "description": "Owner Google UID" },
+        "role": { "type": "string", "description": "Sender role: user or model" },
+        "modelEngine": { "type": "string", "description": "Gemini engine used" },
+        "text": { "type": "string", "description": "Message content text" },
+        "groundingType": { "type": "string", "description": "Grounding type: none, search, maps" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Message timestamp" }
+      },
+      "required": ["id", "userId", "role", "modelEngine", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile with marketing preferences and account metadata"
+    },
+    "/users/{userId}/campaigns/{campaignId}": {
+      "schema": "Campaign",
+      "description": "User's marketing campaigns and performance metrics"
+    },
+    "/users/{userId}/clients/{clientId}": {
+      "schema": "ClientAccount",
+      "description": "Commercial client accounts and recurring retainer tracking"
+    },
+    "/users/{userId}/chat_messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Multi-turn Gemini strategist conversation message history"
+    }
+  }
+}

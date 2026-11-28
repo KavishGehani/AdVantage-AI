@@ -1,0 +1,6 @@
+{
+  "name": "AdVantage AI",
+  "description": "AI marketing advisor and cross-channel ad optimizer with audience persona builder and engagement intelligence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
